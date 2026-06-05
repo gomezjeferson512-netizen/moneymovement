@@ -7,7 +7,7 @@
     <style>
         /* --- ESTILOS GENERALES --- */
         body {
-            font-family: 'Courier New', Courier, monospace; /* Estilo tipo ticket */
+            font-family: 'Courier New', Courier, monospace;
             background-color: #f0f2f5;
             color: #000;
             margin: 0;
@@ -35,8 +35,9 @@
 
         .subtitulo {
             text-align: center;
-            font-size: 12px;
-            color: #666;
+            font-size: 13px;
+            color: #000;
+            font-weight: bold;
             margin-bottom: 20px;
         }
 
@@ -72,7 +73,6 @@
             box-sizing: border-box;
         }
 
-        /* Ajuste para que la caja de texto no se pueda estirar feo hacia los lados */
         textarea {
             resize: vertical;
             min-height: 50px;
@@ -98,10 +98,10 @@
             width: 100%;
         }
 
-        /* Vista de Resultados (Formato Ticket) */
+        /* Vista de Resultados */
         .ticket-resultado {
             margin-top: 20px;
-            display: none; /* Se muestra al procesar */
+            display: none;
         }
 
         .fila-ticket {
@@ -109,18 +109,17 @@
             justify-content: space-between;
             margin: 6px 0;
             font-size: 15px;
-            gap: 10px; /* Espacio mínimo entre texto e importe */
+            gap: 10px;
         }
 
-        /* CORRECCIÓN CRUCIAL: Esto obliga al texto largo a irse hacia abajo */
         .fila-detalle {
-            display: block !important; /* Cambia a bloque para que use todo el ancho */
-            word-break: break-all;     /* Corta palabras largas si es texto aleatorio */
-            word-wrap: break-word;     /* Envuelve el texto normalmente si son palabras reales */
+            display: block !important;
+            word-break: break-all;
+            word-wrap: break-word;
             margin: 6px 0;
             font-size: 15px;
             font-style: italic;
-            color: #444;
+            color: #222;
         }
 
         .total-destacado {
@@ -132,7 +131,12 @@
             margin-top: 10px;
         }
 
-        /* --- ESTILOS EXCLUSIVOS PARA IMPRESIÓN --- */
+        /* --- TRUCO CRUCIAL PARA QUITAR ADORNOS DE IMPRESIÓN --- */
+        @page {
+            size: auto;
+            margin: 10mm; /* Quita los encabezados y pies de página nativos del navegador */
+        }
+
         @media print {
             body {
                 background: white;
@@ -157,7 +161,7 @@
 
     <div class="contenedor">
         <h1>Reporte de Movimiento</h1>
-        <div class="subtitulo" id="fecha-ticket">--/--/---- --:--</div>
+        <div class="subtitulo" id="fecha-ticket">--/--/---- --:-- --</div>
         
         <div class="linea-divisoria"></div>
 
@@ -183,7 +187,7 @@
 
             <div class="grupo">
                 <label for="detalle">4. Detalle / Nombre de persona:</label>
-                <textarea id="detalle" placeholder="Ej. Prestamo a Carlos / Compra cena... Puedes escribir un texto largo aquí" rows="2"></textarea>
+                <textarea id="detalle" placeholder="Ej. Prestamo a Carlos" rows="2"></textarea>
             </div>
 
             <button class="btn-accion" onclick="generarReporte()">Calcular Reporte</button>
@@ -218,12 +222,28 @@
     </div>
 
     <script>
-        function actualizarFecha() {
+        // Función para obtener la hora exacta de Virginia, USA usando la hora de internet
+        function fijarHoraVirginia() {
             const ahora = new Date();
-            const opciones = { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' };
-            document.getElementById('fecha-ticket').innerText = ahora.toLocaleDateString('es-ES', opciones);
+            
+            // Forzamos el uso de la zona horaria de Nueva York/Virginia (America/New_York)
+            const opciones = {
+                timeZone: 'America/New_York',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true
+            };
+            
+            const formateador = new Intl.DateTimeFormat('es-US', opciones);
+            document.getElementById('fecha-ticket').innerText = "Impreso: " + formateador.format(ahora);
         }
-        actualizarFecha();
+
+        // Ejecutar al cargar la página
+        fijarHoraVirginia();
 
         function generarReporte() {
             const inicial = parseFloat(document.getElementById('caja-inicial').value);
@@ -259,7 +279,9 @@
             document.getElementById('res-final').innerText = "$" + final.toFixed(2);
 
             document.getElementById('ticket').style.display = "block";
-            actualizarFecha();
+            
+            // Volver a calcular la hora exacta en el segundo que le dio clic a Calcular
+            fijarHoraVirginia();
         }
 
         function imprimirTicket() {

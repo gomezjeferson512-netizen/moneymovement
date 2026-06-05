@@ -64,11 +64,18 @@
             text-transform: uppercase;
         }
 
-        input, select {
+        input, select, textarea {
             padding: 8px;
             border: 1px solid #000;
             font-family: monospace;
             font-size: 15px;
+            box-sizing: border-box;
+        }
+
+        /* Ajuste para que la caja de texto no se pueda estirar feo hacia los lados */
+        textarea {
+            resize: vertical;
+            min-height: 50px;
         }
 
         /* Botones */
@@ -102,6 +109,18 @@
             justify-content: space-between;
             margin: 6px 0;
             font-size: 15px;
+            gap: 10px; /* Espacio mínimo entre texto e importe */
+        }
+
+        /* CORRECCIÓN CRUCIAL: Esto obliga al texto largo a irse hacia abajo */
+        .fila-detalle {
+            display: block !important; /* Cambia a bloque para que use todo el ancho */
+            word-break: break-all;     /* Corta palabras largas si es texto aleatorio */
+            word-wrap: break-word;     /* Envuelve el texto normalmente si son palabras reales */
+            margin: 6px 0;
+            font-size: 15px;
+            font-style: italic;
+            color: #444;
         }
 
         .total-destacado {
@@ -126,7 +145,7 @@
                 max-width: 100%;
             }
             .seccion-formulario, .btn-imprimir, .linea-divisoria:first-of-type {
-                display: none !important; /* Oculta el formulario al imprimir */
+                display: none !important; 
             }
             .ticket-resultado {
                 display: block !important;
@@ -151,9 +170,9 @@
             <div class="grupo">
                 <label for="tipo-operacion">2. Tipo de Movimiento:</label>
                 <select id="tipo-operacion">
+                    <option value="agregar">➕ Agregar Dinero</option>
                     <option value="retirar">➖ Retirar Dinero</option>
                     <option value="prestamo">🤝 Hacer un Préstamo</option>
-                    <option value="agregar">➕ Agregar Dinero</option>
                 </select>
             </div>
 
@@ -164,7 +183,7 @@
 
             <div class="grupo">
                 <label for="detalle">4. Detalle / Nombre de persona:</label>
-                <input type="text" id="detalle" placeholder="Ej. Prestamo a Carlos / Compra cena">
+                <textarea id="detalle" placeholder="Ej. Prestamo a Carlos / Compra cena... Puedes escribir un texto largo aquí" rows="2"></textarea>
             </div>
 
             <button class="btn-accion" onclick="generarReporte()">Calcular Reporte</button>
@@ -181,9 +200,9 @@
                 <span id="res-tipo-label">MOVIMIENTO:</span>
                 <span id="res-monto">$0.00</span>
             </div>
-            <div class="fila-ticket" style="font-style: italic; color: #444;">
-                <span>DETALLE:</span>
-                <span id="res-detalle">Ninguno</span>
+            
+            <div class="fila-detalle">
+                <strong>DETALLE:</strong> <span id="res-detalle">Ninguno</span>
             </div>
             
             <div class="fila-ticket total-destacado">
@@ -199,7 +218,6 @@
     </div>
 
     <script>
-        // Poner la fecha y hora actual automáticamente
         function actualizarFecha() {
             const ahora = new Date();
             const opciones = { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' };
@@ -208,13 +226,11 @@
         actualizarFecha();
 
         function generarReporte() {
-            // Obtener lo que escribiste
             const inicial = parseFloat(document.getElementById('caja-inicial').value);
             const tipo = document.getElementById('tipo-operacion').value;
             const montoOp = parseFloat(document.getElementById('monto-operacion').value);
             let detalle = document.getElementById('detalle').value.trim();
 
-            // Validar que pongas números válidos
             if (isNaN(inicial) || isNaN(montoOp)) {
                 alert("Por favor, llena los campos de Dinero en Caja y Cantidad del movimiento.");
                 return;
@@ -225,7 +241,6 @@
             let final = inicial;
             let tipoTexto = "";
 
-            // Hacer las matemáticas dependiendo de lo que elegiste
             if (tipo === "agregar") {
                 final = inicial + montoOp;
                 tipoTexto = "(+) AGREGAR:";
@@ -233,24 +248,21 @@
                 final = inicial - montoOp;
                 tipoTexto = "(-) RETIRO:";
             } else if (tipo === "prestamo") {
-                final = inicial - montoOp; // Si prestas dinero, sale de tu caja física
+                final = inicial - montoOp; 
                 tipoTexto = "(⚠️) PRÉSTAMO:";
             }
 
-            // Pasar los datos al formato de ticket abajo
             document.getElementById('res-inicial').innerText = "$" + inicial.toFixed(2);
             document.getElementById('res-tipo-label').innerText = tipoTexto;
             document.getElementById('res-monto').innerText = "$" + montoOp.toFixed(2);
             document.getElementById('res-detalle').innerText = detalle;
             document.getElementById('res-final').innerText = "$" + final.toFixed(2);
 
-            // Mostrar el área del ticket
             document.getElementById('ticket').style.display = "block";
             actualizarFecha();
         }
 
         function imprimirTicket() {
-            // Llama a la ventana de impresión del navegador
             window.print();
         }
     </script>

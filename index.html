@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reporte de Caja Chica</title>
+    <style>
+        /* --- ESTILOS GENERALES --- */
+        body {
+            font-family: 'Courier New', Courier, monospace; /* Estilo tipo ticket */
+            background-color: #f0f2f5;
+            color: #000;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .contenedor {
+            width: 100%;
+            max-width: 450px;
+            background: white;
+            padding: 20px;
+            border: 1px solid #ccc;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 22px;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+            margin-top: 0;
+        }
+
+        .subtitulo {
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .linea-divisoria {
+            border-top: 2px dashed #000;
+            margin: 15px 0;
+        }
+
+        /* Formulario */
+        .seccion-formulario {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .grupo {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+
+        input, select {
+            padding: 8px;
+            border: 1px solid #000;
+            font-family: monospace;
+            font-size: 15px;
+        }
+
+        /* Botones */
+        .btn-accion {
+            background-color: #000;
+            color: white;
+            border: none;
+            padding: 10px;
+            font-family: monospace;
+            font-size: 14px;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .btn-imprimir {
+            background-color: #27ae60;
+            color: white;
+            margin-top: 15px;
+            width: 100%;
+        }
+
+        /* Vista de Resultados (Formato Ticket) */
+        .ticket-resultado {
+            margin-top: 20px;
+            display: none; /* Se muestra al procesar */
+        }
+
+        .fila-ticket {
+            display: flex;
+            justify-content: space-between;
+            margin: 6px 0;
+            font-size: 15px;
+        }
+
+        .total-destacado {
+            font-weight: bold;
+            font-size: 18px;
+            border-top: 1px solid #000;
+            border-bottom: 1px solid #000;
+            padding: 5px 0;
+            margin-top: 10px;
+        }
+
+        /* --- ESTILOS EXCLUSIVOS PARA IMPRESIÓN --- */
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            .contenedor {
+                border: none;
+                box-shadow: none;
+                width: 100%;
+                max-width: 100%;
+            }
+            .seccion-formulario, .btn-imprimir, .linea-divisoria:first-of-type {
+                display: none !important; /* Oculta el formulario al imprimir */
+            }
+            .ticket-resultado {
+                display: block !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor">
+        <h1>Reporte de Movimiento</h1>
+        <div class="subtitulo" id="fecha-ticket">--/--/---- --:--</div>
+        
+        <div class="linea-divisoria"></div>
+
+        <div class="seccion-formulario">
+            <div class="grupo">
+                <label for="caja-inicial">1. ¿Cuánto dinero hay en caja ahorita? ($)</label>
+                <input type="number" id="caja-inicial" placeholder="Ej. 500" step="any">
+            </div>
+
+            <div class="grupo">
+                <label for="tipo-operacion">2. Tipo de Movimiento:</label>
+                <select id="tipo-operacion">
+                    <option value="retirar">➖ Retirar Dinero</option>
+                    <option value="prestamo">🤝 Hacer un Préstamo</option>
+                    <option value="agregar">➕ Agregar Dinero</option>
+                </select>
+            </div>
+
+            <div class="grupo">
+                <label for="monto-operacion">3. Cantidad del movimiento ($)</label>
+                <input type="number" id="monto-operacion" placeholder="Ej. 50" step="any">
+            </div>
+
+            <div class="grupo">
+                <label for="detalle">4. Detalle / Nombre de persona:</label>
+                <input type="text" id="detalle" placeholder="Ej. Prestamo a Carlos / Compra cena">
+            </div>
+
+            <button class="btn-accion" onclick="generarReporte()">Calcular Reporte</button>
+        </div>
+
+        <div id="ticket" class="ticket-resultado">
+            <div class="linea-divisoria"></div>
+            
+            <div class="fila-ticket">
+                <span>EFECTIVO INICIAL:</span>
+                <span id="res-inicial">$0.00</span>
+            </div>
+            <div class="fila-ticket">
+                <span id="res-tipo-label">MOVIMIENTO:</span>
+                <span id="res-monto">$0.00</span>
+            </div>
+            <div class="fila-ticket" style="font-style: italic; color: #444;">
+                <span>DETALLE:</span>
+                <span id="res-detalle">Ninguno</span>
+            </div>
+            
+            <div class="fila-ticket total-destacado">
+                <span>SALDO FINAL EN CAJA:</span>
+                <span id="res-final">$0.00</span>
+            </div>
+
+            <div class="linea-divisoria"></div>
+            <p style="text-align: center; font-size: 11px; margin: 0;">Control de Caja Personal</p>
+            
+            <button class="btn-accion btn-imprimir" onclick="imprimirTicket()">🖨️ Imprimir Reporte</button>
+        </div>
+    </div>
+
+    <script>
+        // Poner la fecha y hora actual automáticamente
+        function actualizarFecha() {
+            const ahora = new Date();
+            const opciones = { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' };
+            document.getElementById('fecha-ticket').innerText = ahora.toLocaleDateString('es-ES', opciones);
+        }
+        actualizarFecha();
+
+        function generarReporte() {
+            // Obtener lo que escribiste
+            const inicial = parseFloat(document.getElementById('caja-inicial').value);
+            const tipo = document.getElementById('tipo-operacion').value;
+            const montoOp = parseFloat(document.getElementById('monto-operacion').value);
+            let detalle = document.getElementById('detalle').value.trim();
+
+            // Validar que pongas números válidos
+            if (isNaN(inicial) || isNaN(montoOp)) {
+                alert("Por favor, llena los campos de Dinero en Caja y Cantidad del movimiento.");
+                return;
+            }
+
+            if (detalle === "") detalle = "Sin especificar";
+
+            let final = inicial;
+            let tipoTexto = "";
+
+            // Hacer las matemáticas dependiendo de lo que elegiste
+            if (tipo === "agregar") {
+                final = inicial + montoOp;
+                tipoTexto = "(+) AGREGAR:";
+            } else if (tipo === "retirar") {
+                final = inicial - montoOp;
+                tipoTexto = "(-) RETIRO:";
+            } else if (tipo === "prestamo") {
+                final = inicial - montoOp; // Si prestas dinero, sale de tu caja física
+                tipoTexto = "(⚠️) PRÉSTAMO:";
+            }
+
+            // Pasar los datos al formato de ticket abajo
+            document.getElementById('res-inicial').innerText = "$" + inicial.toFixed(2);
+            document.getElementById('res-tipo-label').innerText = tipoTexto;
+            document.getElementById('res-monto').innerText = "$" + montoOp.toFixed(2);
+            document.getElementById('res-detalle').innerText = detalle;
+            document.getElementById('res-final').innerText = "$" + final.toFixed(2);
+
+            // Mostrar el área del ticket
+            document.getElementById('ticket').style.display = "block";
+            actualizarFecha();
+        }
+
+        function imprimirTicket() {
+            // Llama a la ventana de impresión del navegador
+            window.print();
+        }
+    </script>
+</body>
+</html>
